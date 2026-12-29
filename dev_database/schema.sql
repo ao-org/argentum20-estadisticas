@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `account` (
   `donor_purchases` int NOT NULL DEFAULT '0',
   `last_access` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_ip` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `is_active_patron` int DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -196,11 +197,9 @@ WHERE `u`.`deleted` <> 1
 -- Table: quest_done
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `quest_done` (
-  `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `quest_id` int NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`)
+  PRIMARY KEY (`user_id`, `quest_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -226,6 +225,99 @@ CREATE TABLE IF NOT EXISTS `global_quest_user_contribution` (
   PRIMARY KEY (`id`),
   KEY `event_id` (`event_id`),
   KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: bank_item
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `bank_item` (
+  `user_id` int NOT NULL,
+  `number` int NOT NULL,
+  `item_id` int DEFAULT NULL,
+  `amount` int DEFAULT NULL,
+  `elemental_tags` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`user_id`, `number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: inventory_item
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `inventory_item` (
+  `user_id` int NOT NULL,
+  `number` int NOT NULL,
+  `item_id` int DEFAULT NULL,
+  `amount` int DEFAULT NULL,
+  `is_equipped` int DEFAULT NULL,
+  `elemental_tags` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`user_id`, `number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: inventory_item_skins
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `inventory_item_skins` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `type_skin` int NOT NULL,
+  `skin_id` int NOT NULL,
+  `skin_equipped` tinyint NOT NULL,
+  `date_created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: guild_request_history
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `guild_request_history` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `guild_name` varchar(50) NOT NULL,
+  `request_time` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: guild_member_history
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `guild_member_history` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `guild_name` varchar(50) NOT NULL,
+  `request_time` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: skillpoint
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `skillpoint` (
+  `user_id` int NOT NULL,
+  `number` int NOT NULL,
+  `value` int DEFAULT NULL,
+  PRIMARY KEY (`user_id`, `number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: spell
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `spell` (
+  `user_id` int NOT NULL,
+  `number` int NOT NULL,
+  `spell_id` int DEFAULT NULL,
+  PRIMARY KEY (`user_id`, `number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+-- Table: pet
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `pet` (
+  `user_id` int NOT NULL,
+  `number` int NOT NULL,
+  `pet_id` int DEFAULT NULL,
+  PRIMARY KEY (`user_id`, `number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 SET foreign_key_checks = 1;

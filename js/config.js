@@ -32,6 +32,10 @@ AO20.config = {
   /** Game server launch date — earliest date shown on time-series charts. */
   MIN_DATE: new Date('2024-09-29T00:00:00Z'),
 
+  /** Base URL of the gold/items statistics API. index.php can override it (local development). */
+  STATISTICS_API_URL: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-statistics-api')) ||
+    'https://api.ao20.com.ar:2083/statistics/',
+
   /** Maximum number of items that can be selected in the items filter. */
   MAX_SELECTED: 20,
 

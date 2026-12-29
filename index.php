@@ -8,7 +8,7 @@ header("Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net 'non
 ?>
 
 <!DOCTYPE html>
-<html lang="en" data-theme="night">
+<html lang="en" data-theme="night"<?php if (!empty($statisticsApiUrl)) { ?> data-statistics-api="<?= htmlspecialchars($statisticsApiUrl) ?>"<?php } ?>>
 
 <head>
   <meta charset="utf-8">

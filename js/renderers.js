@@ -385,7 +385,7 @@ AO20.renderers = {
     var self = this;
     self.showLoading(id);
 
-    fetch('https://api.ao20.com.ar:2083/statistics/getGoldStatistics')
+    fetch(AO20.config.STATISTICS_API_URL + 'getGoldStatistics')
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
@@ -541,7 +541,7 @@ AO20.renderers = {
     var self = this;
     self.showLoading(id);
 
-    fetch('https://api.ao20.com.ar:2083/statistics/getItemsStatistics')
+    fetch(AO20.config.STATISTICS_API_URL + 'getItemsStatistics')
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
@@ -748,7 +748,8 @@ AO20.renderers = {
     var container = document.getElementById(containerId);
     if (!container) return;
 
-    var loading = container.querySelector('.chart-loading');
+    // showLoading() inserts the indicator next to the container, not inside it
+    var loading = container.parentNode.querySelector('.chart-loading');
     if (loading) loading.remove();
 
     if (!data || data.length === 0) {

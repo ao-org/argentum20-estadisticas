@@ -41,7 +41,13 @@ $conn->select_db($databaseName);
 // Clean up any existing tables/views first
 echo "Cleaning up existing tables...\n";
 $conn->query("DROP VIEW IF EXISTS `ranking_users`");
-$tables = ['guild_members', 'guilds', 'statistics_users_online', 'user', 'account'];
+$tables = [
+    'bank_item', 'inventory_item', 'inventory_item_skins',
+    'guild_request_history', 'guild_member_history',
+    'skillpoint', 'spell', 'pet', 'quest_done',
+    'global_quest_user_contribution', 'global_quest_desc',
+    'guild_members', 'guilds', 'statistics_users_online', 'user', 'account',
+];
 foreach ($tables as $table) {
     $conn->query("DROP TABLE IF EXISTS `$table`");
 }
