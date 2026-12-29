@@ -112,7 +112,7 @@ for ($i = 1; $i <= $numChars; $i++) {
        50, 50, 0, 0, 0, ?,
        0, 0, 0)");
     $headId = rand(1, 25);
-    $stmt->bind_param("iisiiiiiiiiiiiiiiiiisi",
+    $stmt->bind_param("iisiiiiiiiiiiiiisi",
       $userId, $accountId, $charName, $level, $exp, $genreId, $raceId, $classId,
       $gold, $bankGold, $headId,
       $minHp, $killedNpcs, $deaths,

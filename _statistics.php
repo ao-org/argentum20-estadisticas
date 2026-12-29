@@ -1736,7 +1736,7 @@ function getQuestCompletionByClass()
 {
     $query = <<<SQL
         SELECT u.class_id,
-            COUNT(qd.id) / COUNT(DISTINCT u.id) AS avgQuestsCompleted
+            COUNT(qd.quest_id) / COUNT(DISTINCT u.id) AS avgQuestsCompleted
         FROM user u
         LEFT JOIN quest_done qd ON u.id = qd.user_id
         WHERE u.deleted <> 1

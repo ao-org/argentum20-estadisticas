@@ -145,3 +145,127 @@ INSERT INTO `statistics_users_online` (`date`, `number`) VALUES
 ('2024-10-08 08:00:00', 16),
 ('2024-10-08 09:00:00', 21),
 ('2024-10-08 10:00:00', 26);
+
+-- --------------------------------------------------------
+-- Extra data so every chart has something to show locally.
+-- All values are invented. Item, spell, skin and pet ids are arbitrary.
+-- Rows are derived from the user id, so each run gives the same result.
+-- --------------------------------------------------------
+
+-- Accounts owning characters 2-23
+INSERT INTO `account` (`id`, `email`, `password`, `salt`, `date_created`, `validated`, `validate_code`) VALUES
+(1, 'dev1@test.com', REPEAT('a', 64), REPEAT('b', 32), '2024-10-15 10:00:00', 1, REPEAT('c', 32)),
+(2, 'dev2@test.com', REPEAT('a', 64), REPEAT('b', 32), '2024-10-20 10:00:00', 1, REPEAT('c', 32)),
+(3, 'dev3@test.com', REPEAT('a', 64), REPEAT('b', 32), '2024-12-02 10:00:00', 1, REPEAT('c', 32)),
+(4, 'dev4@test.com', REPEAT('a', 64), REPEAT('b', 32), '2025-02-10 10:00:00', 1, REPEAT('c', 32)),
+(5, 'dev5@test.com', REPEAT('a', 64), REPEAT('b', 32), '2025-02-16 10:00:00', 1, REPEAT('c', 32));
+
+-- Retention (relative to today), donors and patron tiers
+UPDATE `account` SET `last_access` = DATE_SUB(NOW(), INTERVAL IF(`id` % 3 = 0, 90, 5) DAY);
+UPDATE `account` SET `is_donor` = 1 WHERE `id` IN (1, 3, 104, 24925, 24930);
+UPDATE `account` SET `is_active_patron` = 6057393 WHERE `id` IN (2, 4, 24928);
+UPDATE `account` SET `is_active_patron` = 6057394 WHERE `id` IN (1, 24933);
+UPDATE `account` SET `is_active_patron` = 6057395 WHERE `id` = 5;
+
+-- Characters 2-23: the queries filter by guild_index <> 1, which also drops NULL
+UPDATE `user` SET
+  `guild_index` = 0,
+  `status` = IF(`id` % 2 = 0, 1, 2),
+  `faction_score` = `level` * 10 + `id`,
+  `reenlistadas` = `id` % 4,
+  `pos_map` = ELT(1 + `id` % 5, 1, 34, 59, 151, 168),
+  `is_sailing` = IF(`id` % 6 = 0, 1, 0)
+WHERE `id` BETWEEN 2 AND 23;
+
+-- Fishing points, covering every bracket of the fishing/combat chart
+UPDATE `user` SET `puntos_pesca` = ELT(1 + `id` % 5, 60, 320, 780, 2600, 7400) + `id` * 3
+WHERE `id` BETWEEN 2 AND 21 AND `id` % 4 <> 0;
+
+-- Marriages
+UPDATE `user` SET `spouse` = 7 WHERE `id` = 5;
+UPDATE `user` SET `spouse` = 5 WHERE `id` = 7;
+UPDATE `user` SET `spouse` = 14 WHERE `id` = 8;
+UPDATE `user` SET `spouse` = 8 WHERE `id` = 14;
+
+-- Guilds (id 1 is skipped on purpose: the queries exclude it)
+INSERT INTO `guilds` (`id`, `founder_id`, `guild_name`, `alignment`, `leader_id`, `level`) VALUES
+(2, 3,  'Guardia de Prueba',  1, 3,  5),
+(3, 5,  'Sombras de Prueba',  2, 5,  4),
+(4, 9,  'Errantes de Prueba', 0, 9,  2),
+(5, 21, 'Lobo Solitario',     0, 21, 1);
+
+INSERT INTO `guild_members` (`guild_id`, `user_id`) VALUES
+(2, 3), (2, 2), (2, 4), (2, 8), (2, 14), (2, 18), (2, 29113),
+(3, 5), (3, 11), (3, 13), (3, 15),
+(4, 9), (4, 7), (4, 19),
+(5, 21);
+
+UPDATE `user` `u` JOIN `guild_members` `gm` ON `gm`.`user_id` = `u`.`id` SET `u`.`guild_index` = `gm`.`guild_id`;
+
+-- Every member asked to join; some other characters asked and were not accepted
+INSERT INTO `guild_member_history` (`user_id`, `guild_name`, `request_time`)
+SELECT `gm`.`user_id`, `g`.`guild_name`, 1760000000 + `gm`.`user_id`
+FROM `guild_members` `gm` JOIN `guilds` `g` ON `g`.`id` = `gm`.`guild_id`;
+
+INSERT INTO `guild_request_history` (`user_id`, `guild_name`, `request_time`)
+SELECT `user_id`, `guild_name`, `request_time` FROM `guild_member_history`;
+
+INSERT INTO `guild_request_history` (`user_id`, `guild_name`, `request_time`) VALUES
+(6, 'Guardia de Prueba', 1760000100), (10, 'Guardia de Prueba', 1760000200),
+(12, 'Sombras de Prueba', 1760000300), (16, 'Errantes de Prueba', 1760000400),
+(17, 'Sombras de Prueba', 1760000500), (20, 'Guardia de Prueba', 1760000600);
+
+-- Inventory: 8 slots per character, the first 3 equipped
+INSERT INTO `inventory_item` (`user_id`, `number`, `item_id`, `amount`, `is_equipped`, `elemental_tags`)
+SELECT `u`.`id`, `s`.`n`,
+  IF(`s`.`n` <= 3, 100 + (`u`.`id` * `s`.`n`) % 12, 30 + (`u`.`id` + `s`.`n`) % 15),
+  IF(`s`.`n` <= 3, 1, 5 + (`u`.`id` * `s`.`n`) % 90),
+  IF(`s`.`n` <= 3, 1, 0),
+  IF(`s`.`n` <= 3 AND `u`.`id` % 4 = 0, 1, 0)
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8) `s`;
+
+-- Bank: 5 slots for two thirds of the characters
+INSERT INTO `bank_item` (`user_id`, `number`, `item_id`, `amount`)
+SELECT `u`.`id`, `s`.`n`, 30 + (`u`.`id` * `s`.`n`) % 20, 20 + (`u`.`id` * `s`.`n`) % 300
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5) `s`
+WHERE `u`.`id` % 3 <> 0;
+
+-- Skins
+INSERT INTO `inventory_item_skins` (`user_id`, `type_skin`, `skin_id`, `skin_equipped`)
+SELECT `u`.`id`, `s`.`n`, 500 + (`u`.`id` * `s`.`n`) % 7, IF(`s`.`n` = 1, 1, 0)
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2) `s`
+WHERE `u`.`id` % 4 = 1;
+
+-- Skills: 24 per character, growing with level
+INSERT INTO `skillpoint` (`user_id`, `number`, `value`)
+SELECT `u`.`id`, `a`.`n` + 6 * (`b`.`n` - 1), LEAST(100, `u`.`level` * (1 + (`a`.`n` * `b`.`n`) % 4) + `u`.`id` % 5)
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) `a` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4) `b`;
+
+-- Spells: magic classes only, more with level
+INSERT INTO `spell` (`user_id`, `number`, `spell_id`)
+SELECT `u`.`id`, `s`.`n`, `s`.`n` * 2 + `u`.`class_id` % 3
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10) `s`
+WHERE `u`.`class_id` IN (1, 2, 4, 5, 6, 7) AND `s`.`n` <= 1 + `u`.`level` / 4;
+
+-- Pets: druids and hunters
+INSERT INTO `pet` (`user_id`, `number`, `pet_id`)
+SELECT `u`.`id`, `s`.`n`, 80 + (`u`.`id` + `s`.`n`) % 5
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3) `s`
+WHERE `u`.`class_id` IN (6, 8) AND `s`.`n` <= 1 + `u`.`id` % 3;
+
+-- Finished quests: more with level
+INSERT INTO `quest_done` (`user_id`, `quest_id`)
+SELECT `u`.`id`, `s`.`n`
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10) `s`
+WHERE `s`.`n` <= `u`.`level` / 5 + `u`.`id` % 2;
+
+-- Global quests: one finished, one halfway, one barely started
+INSERT INTO `global_quest_desc` (`id`, `name`, `threshold`, `is_active`, `event_id`) VALUES
+(1, 'Recolectar madera', 1000, 0, 1),
+(2, 'Defender la ciudad', 2000, 1, 2),
+(3, 'Pesca comunitaria', 5000, 1, 3);
+
+INSERT INTO `global_quest_user_contribution` (`event_id`, `user_id`, `amount`)
+SELECT `s`.`n`, `u`.`id`, ELT(`s`.`n`, 120, 100, 60) + `u`.`id`
+FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3) `s`
+WHERE `u`.`id` BETWEEN 2 AND 21 AND `u`.`id` % 2 = 0;
