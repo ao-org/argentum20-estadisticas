@@ -198,8 +198,11 @@ main > section {
    ========================================================================== */
 
 .page-header {
-  position: relative;
-  margin-bottom: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
   padding: 1.5rem;
   border: 1px solid color-mix(in oklab, var(--color-primary) 20%, transparent);
   border-radius: 2rem;
@@ -224,6 +227,24 @@ main > section {
   background-clip: text;
   color: transparent;
   text-transform: uppercase;
+}
+
+.page-stats {
+  display: flex;
+  gap: 2rem;
+}
+
+.page-stats dt {
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  font-size: 0.95rem;
+}
+
+.page-stats dd {
+  min-width: 7ch; /* room for 999.999 */
+  color: var(--gold);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .page-title {
@@ -276,10 +297,6 @@ main > section {
 
 .stat {
   border: 0;
-}
-
-.panel.stat {
-  border: 1px solid var(--panel-border);
 }
 
 .panel .progress {

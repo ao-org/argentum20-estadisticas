@@ -101,25 +101,23 @@ header("Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net 'non
   <!-- Main Content Container -->
   <main id="top" class="max-w-7xl mx-auto px-4 pt-8 pb-16">
 
-    <div class="page-header">
-      <p class="page-eyebrow">Argentum Online</p>
-      <h1 class="page-title">Estadísticas del Servidor</h1>
-      <p>Personajes, combate, economía y comunidad del servidor oficial, en números.</p>
-    </div>
-
     <!-- Section: General -->
-    <section id="section-general">
-      <h2 class="section-title">General</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div class="panel stat">
-          <div class="stat-title">Cuentas creadas</div>
-          <div class="stat-value"><?= !empty($stats['accounts']) ? number_format($stats['accounts'], 0, ',', '.') : '—' ?></div>
-        </div>
-        <div class="panel stat">
-          <div class="stat-title">Personajes creados</div>
-          <div class="stat-value"><?= !empty($stats['users']) ? number_format($stats['users'], 0, ',', '.') : '—' ?></div>
-        </div>
+    <section id="section-general" class="page-header">
+      <div>
+        <p class="page-eyebrow">Argentum Online</p>
+        <h1 class="page-title">Estadísticas del Servidor</h1>
+        <p>Personajes, combate, economía y comunidad del servidor oficial, en números.</p>
       </div>
+      <dl class="page-stats">
+        <div>
+          <dt>Cuentas creadas</dt>
+          <dd><?= !empty($stats['accounts']) ? number_format($stats['accounts'], 0, ',', '.') : '—' ?></dd>
+        </div>
+        <div>
+          <dt>Personajes creados</dt>
+          <dd><?= !empty($stats['users']) ? number_format($stats['users'], 0, ',', '.') : '—' ?></dd>
+        </div>
+      </dl>
     </section>
 
     <!-- Section: Personajes -->
