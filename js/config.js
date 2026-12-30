@@ -6,28 +6,36 @@
 var AO20 = AO20 || {};
 
 AO20.config = {
+  /**
+   * Series colors, in order. The first 8 are checked for contrast and for
+   * color-blind separation between neighbors; keep that order.
+   */
   DARK_PALETTE: [
-    '#e74c3c', // red
-    '#3498db', // blue
-    '#2ecc71', // emerald
-    '#f39c12', // orange
-    '#9b59b6', // purple
-    '#1abc9c', // teal
-    '#e67e22', // dark orange
-    '#00bc8c', // green
-    '#fd7e14', // bright orange
+    '#d28e05', // gold
+    '#338ced', // blue
+    '#e76624', // orange
+    '#00a888', // aqua
+    '#eb6263', // red
+    '#9887ef', // violet
+    '#e24d8b', // magenta
+    '#0aac23', // green
     '#375a7f', // navy
-    '#e84393', // pink
-    '#00cec9', // cyan
     '#fdcb6e', // yellow
-    '#6c5ce7', // indigo
+    '#1abc9c', // teal
     '#d63031', // crimson
     '#74b9ff', // light blue
-    '#a29bfe', // lavender
+    '#6c5ce7', // indigo
     '#55efc4', // mint
     '#fab1a0', // salmon
-    '#81ecec'  // aqua
+    '#9b59b6', // purple
+    '#81ecec', // light aqua
+    '#b2905a', // tan
+    '#a29bfe' // lavender
   ],
+
+  /** Axis text and grid colors. js/theme-toggle.js switches them with the theme. */
+  CHART_TEXT: '#cfcfcf',
+  CHART_GRID: 'rgba(255, 255, 255, 0.1)',
 
   /** Game server launch date — earliest date shown on time-series charts. */
   MIN_DATE: new Date('2024-09-29T00:00:00Z'),
@@ -82,14 +90,16 @@ AO20.config = {
   ]
 };
 
-// ── Chart.js dark theme defaults ───────────────────────────────────────────
-if (typeof Chart !== 'undefined') {
-  Chart.defaults.color = '#e0e0e0';
-  Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
-  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0, 0, 0, 0.8)';
-  Chart.defaults.plugins.legend.labels.color = '#e0e0e0';
-  Chart.defaults.scale.grid = Chart.defaults.scale.grid || {};
-  Chart.defaults.scale.grid.color = 'rgba(255, 255, 255, 0.1)';
+// ── Chart.js defaults (theme colors are set in js/theme-toggle.js) ─────────
+if (typeof Chart !== 'undefined' && Chart.defaults.elements) {
+  Chart.defaults.locale = 'es-AR';
+  Chart.defaults.font.family = "'Alegreya Sans', sans-serif";
+  Chart.defaults.font.size = 14;
+  Chart.defaults.datasets.bar.maxBarThickness = 48;
+  Chart.defaults.elements.bar.borderRadius = 4;
+  Chart.defaults.elements.line.borderWidth = 2;
+  Chart.defaults.elements.arc.borderWidth = 2;
+  Chart.defaults.plugins.legend.labels.boxWidth = 14;
 }
 
 // ── Export for testing ─────────────────────────────────────────────────────

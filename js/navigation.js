@@ -60,6 +60,9 @@ AO20.navigation = {
             navLinks.forEach(function (link) {
               if (link.getAttribute('href') === '#' + id) {
                 link.classList.add('active');
+                // Keep the active link visible when the bar scrolls sideways
+                var bar = link.closest('ul');
+                if (bar) bar.scrollLeft = link.offsetLeft - bar.clientWidth / 2;
               } else {
                 link.classList.remove('active');
               }

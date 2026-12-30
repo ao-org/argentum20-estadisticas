@@ -3,6 +3,11 @@
  *
  * Must be loaded after js/config.js and js/data-utils.js.
  */
+/** Chart.js tick precision: no decimals on the axis when every value is a whole number. */
+function wholeNumbers(values) {
+  return values.every(Number.isInteger) ? 0 : undefined;
+}
+
 AO20.renderers = {
 
   // ── Loading / error helpers ────────────────────────────────────────────
@@ -29,7 +34,7 @@ AO20.renderers = {
   },
 
   // ── Pie chart ──────────────────────────────────────────────────────────
-  renderPieChart: function (id, data) {
+  renderPieChart: function (id, data, colors) {
     var canvas = document.getElementById(id);
     if (!canvas) return null;
     var container = canvas.parentNode;
@@ -51,7 +56,7 @@ AO20.renderers = {
         labels: data.map(function (d) { return d.name; }),
         datasets: [{
           data: data.map(function (d) { return d.y; }),
-          backgroundColor: AO20.config.DARK_PALETTE.slice(0, data.length)
+          backgroundColor: colors || AO20.config.DARK_PALETTE.slice(0, data.length)
         }]
       },
       options: {
@@ -60,8 +65,8 @@ AO20.renderers = {
         plugins: {
           legend: {
             display: true,
-            position: 'right',
-            labels: { color: '#e0e0e0' }
+            position: window.innerWidth < 640 ? 'bottom' : 'right',
+            labels: { color: AO20.config.CHART_TEXT }
           },
           tooltip: {
             callbacks: {
@@ -76,7 +81,7 @@ AO20.renderers = {
   },
 
   // ── Column (vertical bar) chart ────────────────────────────────────────
-  renderColumnChart: function (id, seriesData, categories) {
+  renderColumnChart: function (id, seriesData, categories, stacked) {
     var canvas = document.getElementById(id);
     if (!canvas) return null;
     var container = canvas.parentNode;
@@ -120,19 +125,21 @@ AO20.renderers = {
         maintainAspectRatio: false,
         scales: {
           x: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            stacked: !!stacked,
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           },
           y: {
+            stacked: !!stacked,
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT, precision: wholeNumbers([].concat.apply([], datasets.map(function (d) { return d.data; }))) }
           }
         },
         plugins: {
           legend: {
             display: datasets.length > 1,
-            labels: { color: '#e0e0e0' }
+            labels: { color: AO20.config.CHART_TEXT }
           },
           tooltip: {
             mode: 'index',
@@ -160,6 +167,9 @@ AO20.renderers = {
       return null;
     }
 
+    // One readable row per item: long rankings make the chart taller
+    container.style.minHeight = (data.length * 24 + 40) + 'px';
+
     return new Chart(canvas, {
       type: 'bar',
       data: {
@@ -177,12 +187,12 @@ AO20.renderers = {
         scales: {
           x: {
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT, precision: wholeNumbers(data.map(function (d) { return d.y; })) }
           },
           y: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { display: false },
+            ticks: { color: AO20.config.CHART_TEXT, autoSkip: false }
           }
         },
         plugins: {
@@ -226,7 +236,7 @@ AO20.renderers = {
           label: 'Cantidad de usuarios',
           data: data,
           borderColor: AO20.config.DARK_PALETTE[0],
-          backgroundColor: 'rgba(55, 90, 127, 0.2)',
+          backgroundColor: 'rgba(210, 142, 5, 0.12)',
           fill: true,
           tension: 0.1,
           pointRadius: 0
@@ -237,21 +247,21 @@ AO20.renderers = {
         maintainAspectRatio: false,
         scales: {
           x: {
-            title: { display: true, text: 'Nivel', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            title: { display: true, text: 'Nivel', color: AO20.config.CHART_TEXT },
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           },
           y: {
             beginAtZero: true,
-            title: { display: true, text: 'Cantidad de usuarios', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            title: { display: true, text: 'Cantidad de usuarios', color: AO20.config.CHART_TEXT },
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           }
         },
         plugins: {
           legend: {
-            display: true,
-            labels: { color: '#e0e0e0' }
+            display: false,
+            labels: { color: AO20.config.CHART_TEXT }
           }
         }
       }
@@ -292,12 +302,12 @@ AO20.renderers = {
         scales: {
           x: {
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           },
           y: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           }
         },
         plugins: {
@@ -357,19 +367,19 @@ AO20.renderers = {
         maintainAspectRatio: false,
         scales: {
           x: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           }
         },
         plugins: {
           legend: {
             display: true,
-            labels: { color: '#e0e0e0' }
+            labels: { color: AO20.config.CHART_TEXT }
           },
           tooltip: {
             mode: 'index',
@@ -424,7 +434,7 @@ AO20.renderers = {
 
         var labels = filteredData.map(function (a) {
           var d = new Date(a.datetime);
-          return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() + ' ' + d.getHours() + ':' + d.getMinutes();
+          return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
         });
 
         var seriesDefs = [
@@ -481,16 +491,16 @@ AO20.renderers = {
             scales: {
               x: {
                 ticks: {
-                  color: '#e0e0e0',
+                  color: AO20.config.CHART_TEXT,
                   maxRotation: 45,
                   autoSkip: true
                 },
-                grid: { color: 'rgba(255,255,255,0.1)' }
+                grid: { color: AO20.config.CHART_GRID }
               },
               y: {
-                title: { display: true, text: 'Oro', color: '#e0e0e0' },
-                ticks: { color: '#e0e0e0' },
-                grid: { color: 'rgba(255,255,255,0.1)' }
+                title: { display: true, text: 'Oro', color: AO20.config.CHART_TEXT },
+                ticks: { color: AO20.config.CHART_TEXT },
+                grid: { color: AO20.config.CHART_GRID }
               }
             },
             plugins: {
@@ -498,7 +508,7 @@ AO20.renderers = {
                 display: true,
                 position: 'bottom',
                 labels: {
-                  color: '#e0e0e0',
+                  color: AO20.config.CHART_TEXT,
                   boxWidth: 12,
                   padding: 8,
                   font: { size: 11 }
@@ -509,13 +519,13 @@ AO20.renderers = {
                 intersect: false,
                 backgroundColor: 'rgba(0, 0, 0, 0.85)',
                 titleColor: '#fff',
-                bodyColor: '#e0e0e0',
+                bodyColor: AO20.config.CHART_TEXT,
                 borderColor: 'rgba(255, 255, 255, 0.2)',
                 borderWidth: 1,
                 padding: 10,
                 callbacks: {
                   label: function (ctx) {
-                    return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString();
+                    return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('es-AR');
                   }
                 }
               }
@@ -633,16 +643,16 @@ AO20.renderers = {
                     }
                   },
                   ticks: {
-                    color: '#e0e0e0',
+                    color: AO20.config.CHART_TEXT,
                     maxRotation: 45
                   },
-                  grid: { color: 'rgba(255,255,255,0.1)' }
+                  grid: { color: AO20.config.CHART_GRID }
                 },
                 y: {
-                  title: { display: true, text: 'Cantidad', color: '#e0e0e0' },
+                  title: { display: true, text: 'Cantidad', color: AO20.config.CHART_TEXT },
                   beginAtZero: true,
-                  ticks: { color: '#e0e0e0' },
-                  grid: { color: 'rgba(255,255,255,0.1)' }
+                  ticks: { color: AO20.config.CHART_TEXT },
+                  grid: { color: AO20.config.CHART_GRID }
                 }
               },
               plugins: {
@@ -650,7 +660,7 @@ AO20.renderers = {
                   display: true,
                   position: 'bottom',
                   labels: {
-                    color: '#e0e0e0',
+                    color: AO20.config.CHART_TEXT,
                     boxWidth: 12,
                     padding: 8,
                     font: { size: 11 }
@@ -662,13 +672,13 @@ AO20.renderers = {
                   intersect: false,
                   backgroundColor: 'rgba(0, 0, 0, 0.85)',
                   titleColor: '#fff',
-                  bodyColor: '#e0e0e0',
+                  bodyColor: AO20.config.CHART_TEXT,
                   borderColor: 'rgba(255, 255, 255, 0.2)',
                   borderWidth: 1,
                   padding: 10,
                   callbacks: {
                     label: function (ctx) {
-                      return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString();
+                      return ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('es-AR');
                     }
                   }
                 },
@@ -812,9 +822,9 @@ AO20.renderers = {
         var val = matrix[cls] && matrix[cls][race] !== undefined ? matrix[cls][race] : null;
         if (val === null) {
           td.textContent = 'N/A';
-          td.style.backgroundColor = '#374151';
+          td.className = 'heatmap-empty';
         } else {
-          td.textContent = val.toFixed(2);
+          td.textContent = val.toFixed(2).replace('.', ',');
           td.style.backgroundColor = self.heatmapColor(val, min, max);
         }
         row.appendChild(td);
@@ -847,7 +857,7 @@ AO20.renderers = {
     if (giniEl) {
       var giniValEl = giniEl.querySelector('.stat-value');
       if (giniValEl) {
-        giniValEl.textContent = data.giniCoefficient != null ? data.giniCoefficient.toFixed(4) : '—';
+        giniValEl.textContent = data.giniCoefficient != null ? data.giniCoefficient.toFixed(4).replace('.', ',') : '—';
       }
     }
 
@@ -864,7 +874,7 @@ AO20.renderers = {
             label: 'Curva de Lorenz',
             data: lorenzData,
             borderColor: AO20.config.DARK_PALETTE[1],
-            backgroundColor: 'rgba(52, 152, 219, 0.2)',
+            backgroundColor: 'rgba(51, 140, 237, 0.12)',
             fill: true,
             tension: 0.1,
             pointRadius: 3
@@ -886,21 +896,21 @@ AO20.renderers = {
         maintainAspectRatio: false,
         scales: {
           x: {
-            title: { display: true, text: '% Población', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            title: { display: true, text: '% Población', color: AO20.config.CHART_TEXT },
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           },
           y: {
             beginAtZero: true,
-            title: { display: true, text: '% Oro Acumulado', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            title: { display: true, text: '% Oro Acumulado', color: AO20.config.CHART_TEXT },
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT }
           }
         },
         plugins: {
           legend: {
             display: true,
-            labels: { color: '#e0e0e0' }
+            labels: { color: AO20.config.CHART_TEXT }
           },
           tooltip: {
             mode: 'index',
@@ -969,18 +979,18 @@ AO20.renderers = {
         interaction: { mode: 'index', intersect: false },
         scales: {
           x: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0', autoSkip: true, maxTicksLimit: 12 }
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT, autoSkip: true, maxTicksLimit: 12 }
           },
           y: {
             beginAtZero: true,
-            title: { display: true, text: 'Suscripciones', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0', precision: 0 }
+            title: { display: true, text: 'Suscripciones', color: AO20.config.CHART_TEXT },
+            grid: { color: AO20.config.CHART_GRID },
+            ticks: { color: AO20.config.CHART_TEXT, precision: 0 }
           }
         },
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: '#e0e0e0' } }
+          legend: { display: true, position: 'bottom', labels: { color: AO20.config.CHART_TEXT } }
         }
       }
     });
@@ -1014,15 +1024,15 @@ AO20.renderers = {
     }
 
     quests.forEach(function (quest) {
-      var card = add(container, 'div', 'card bg-base-200 shadow-xl');
+      var card = add(container, 'div', 'card panel');
       var body = add(card, 'div', 'card-body');
-      add(body, 'h2', 'card-title text-sm', quest.questName);
+      add(body, 'h3', 'card-title', quest.questName);
 
       var stat = add(body, 'div', 'stat p-0');
       add(stat, 'div', 'stat-value text-2xl', format(quest.totalContributions) + ' / ' + format(quest.threshold));
       add(stat, 'div', 'stat-desc', quest.completionPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '% completado');
 
-      var progress = add(body, 'progress', 'progress progress-success w-full');
+      var progress = add(body, 'progress', 'progress w-full');
       progress.max = 100;
       progress.value = quest.completionPercent;
       progress.setAttribute('aria-label', 'Avance de ' + quest.questName);
@@ -1076,8 +1086,10 @@ AO20.renderers = {
         return response.json();
       })
       .then(function (data) {
-        self.renderPieChart('chartUsuariosPorClase', data.usuariosPorClase);
-        self.renderColumnChart('chartClasesPorRaza', data.clasesPorRaza, CLASS_CATEGORIES);
+        // Ten classes are too many slices for a pie: sorted bars
+        self.renderBarChart('chartUsuariosPorClase',
+          (data.usuariosPorClase || []).slice().sort(function (a, b) { return b.y - a.y; }), 'Personajes');
+        self.renderColumnChart('chartClasesPorRaza', data.clasesPorRaza, CLASS_CATEGORIES, true);
         self.renderBarChart('chartUsuariosMatadosPorClase', data.killsPorClase);
         self.renderLineChart('chartUsuariosPorLevel', data.usuariosPorLevel);
 
@@ -1187,7 +1199,7 @@ AO20.renderers = {
         self.renderLorenzChart('chartLorenzCurve', data.giniLorenz);
         var bankRate = data.bankUsageRate;
         if (bankRate && !Array.isArray(bankRate)) {
-          self.renderStatCard('statBankUsage', bankRate.bankUsagePercent.toFixed(1) + '%', bankRate.bankUsersCount + ' / ' + bankRate.totalActiveCharacters + ' personajes');
+          self.renderStatCard('statBankUsage', bankRate.bankUsagePercent.toFixed(1).replace('.', ',') + '%', bankRate.bankUsersCount + ' / ' + bankRate.totalActiveCharacters + ' personajes');
         }
         self.renderBarChart('chartMostHoardedItems',
           (data.mostHoardedItems || []).map(function(d) { return { name: 'Item #' + d.itemId, y: d.totalAmount }; }),
@@ -1217,15 +1229,18 @@ AO20.renderers = {
         );
         var grr = data.guildRejectionRate;
         if (grr && !Array.isArray(grr)) {
-          self.renderStatCard('statGuildRejection', (grr.rejectionRate * 100).toFixed(1) + '%', grr.totalAcceptances + ' aceptados / ' + grr.totalRequests + ' solicitudes');
+          self.renderStatCard('statGuildRejection', (grr.rejectionRate * 100).toFixed(1).replace('.', ',') + '%', grr.totalAcceptances + ' aceptados / ' + grr.totalRequests + ' solicitudes');
         }
         var mr = data.marriageRate;
         if (mr && !Array.isArray(mr)) {
-          self.renderStatCard('statMarriage', mr.marriagePercent.toFixed(1) + '%', mr.marriedCount + ' / ' + mr.totalActiveCharacters + ' personajes');
+          self.renderStatCard('statMarriage', mr.marriagePercent.toFixed(1).replace('.', ',') + '%', mr.marriedCount + ' / ' + mr.totalActiveCharacters + ' personajes');
         }
         var gab = data.guildAlignmentBalance;
         if (gab && Array.isArray(gab) && gab.length > 0) {
-          self.renderPieChart('chartGuildAlignmentBalance', gab.map(function(d) { return { name: d.alignmentName, y: d.count }; }));
+          var alignmentIds = { Real: 1, Caos: 2 };
+          self.renderPieChart('chartGuildAlignmentBalance',
+            gab.map(function(d) { return { name: d.alignmentName, y: d.count }; }),
+            gab.map(function(d) { return AO20.utils.guildAlignmentColor(alignmentIds[d.alignmentName]); }));
         }
         var gc = data.guildConcentration;
         if (gc && !Array.isArray(gc)) {
@@ -1249,7 +1264,7 @@ AO20.renderers = {
         );
         var sa = data.skinAdoption;
         if (sa && !Array.isArray(sa)) {
-          self.renderStatCard('statSkinAdoption', sa.skinAdoptionPercent.toFixed(1) + '%', sa.skinUsersCount + ' / ' + sa.totalActiveCharacters + ' personajes');
+          self.renderStatCard('statSkinAdoption', sa.skinAdoptionPercent.toFixed(1).replace('.', ',') + '%', sa.skinUsersCount + ' / ' + sa.totalActiveCharacters + ' personajes');
           if (sa.topSkins && sa.topSkins.length > 0) {
             self.renderBarChart('chartTopSkins',
               sa.topSkins.map(function(d) { return { name: 'Skin #' + d.skinId, y: d.count }; }),
@@ -1259,7 +1274,7 @@ AO20.renderers = {
         }
         var po = data.petOwnership;
         if (po && !Array.isArray(po)) {
-          self.renderStatCard('statPetOwnership', po.petOwnershipPercent.toFixed(1) + '%', po.petOwnersCount + ' / ' + po.totalActiveCharacters + ' personajes');
+          self.renderStatCard('statPetOwnership', po.petOwnershipPercent.toFixed(1).replace('.', ',') + '%', po.petOwnersCount + ' / ' + po.totalActiveCharacters + ' personajes');
           if (po.topPets && po.topPets.length > 0) {
             self.renderBarChart('chartTopPets',
               po.topPets.map(function(d) { return { name: 'Pet #' + d.petId, y: d.count }; }),
@@ -1273,7 +1288,7 @@ AO20.renderers = {
         try {
         var gqp = data.globalQuestParticipation;
         if (gqp && !Array.isArray(gqp)) {
-          self.renderStatCard('statQuestParticipation', gqp.participationPercent.toFixed(1) + '%', gqp.participantCount + ' / ' + gqp.totalActiveCharacters + ' personajes');
+          self.renderStatCard('statQuestParticipation', gqp.participationPercent.toFixed(1).replace('.', ',') + '%', gqp.participantCount + ' / ' + gqp.totalActiveCharacters + ' personajes');
         }
         self.renderGlobalQuests('globalQuestList', data.globalQuests);
         self.renderPatronSubscriptions('patronSubscriptions', data.patronSubscriptions);

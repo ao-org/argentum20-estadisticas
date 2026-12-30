@@ -1,39 +1,306 @@
 /* ==========================================================================
    AO20 Statistics Dashboard — Custom Styles
-   Organized into logical groups for maintainability.
+   Look and feel follows argentumonline.com.ar (repo ao20-web): same theme
+   colors, fonts, background texture, two-level navbar and panels.
    DaisyUI 5 + Tailwind CSS 4 provide the base component system.
    ========================================================================== */
 
 /* ==========================================================================
-   1. Layout
+   1. Themes
    ========================================================================== */
 
-body {
-  padding-top: 64px; /* offset for fixed navbar height */
+/* Copied from ao20-web/app/assets/css/main.css */
+[data-theme="ao20"] {
+  color-scheme: dark;
+  --color-primary: oklch(80.3% 0.160 90.4);
+  --color-primary-content: oklch(19.3% 0.040 95.2);
+  --color-secondary: oklch(29.5% 0.036 65.7);
+  --color-secondary-content: oklch(82.9% 0.024 61.2);
+  --color-accent: oklch(58.6% 0.129 43.2);
+  --color-accent-content: oklch(100% 0 89.9);
+  --color-neutral: oklch(22.8% 0.038 282.9);
+  --color-neutral-content: oklch(86.7% 0 89.9);
+  --color-base-100: oklch(17.8% 0 89.9);
+  --color-base-200: oklch(21.8% 0 89.9);
+  --color-base-300: oklch(26.4% 0 89.9);
+  --color-base-content: oklch(90.7% 0 89.9);
+  --color-info: oklch(62.3% 0.188 259.8);
+  --color-info-content: oklch(98% 0.01 260);
+  --color-success: oklch(72.3% 0.192 149.6);
+  --color-success-content: oklch(98% 0.01 150);
+  --color-warning: oklch(82.6% 0.158 91.2);
+  --color-warning-content: oklch(20% 0.05 91);
+  --color-error: oklch(63.7% 0.208 25.3);
+  --color-error-content: oklch(98% 0.01 25);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.375rem;
+
+  --gold: var(--color-primary);
+  --title-end: #fff;
+  --panel-bg: rgb(2 6 23 / 0.7);
+  --panel-border: rgb(255 255 255 / 0.1);
+  --panel-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
+}
+
+[data-theme="light"] {
+  --gold: #8a6d0b;
+  --title-end: #3b2f05;
+  --panel-bg: #fff;
+  --panel-border: rgb(0 0 0 / 0.1);
+  --panel-shadow: 0 4px 12px rgb(0 0 0 / 0.06);
 }
 
 /* ==========================================================================
-   2. Navigation
+   2. Base
    ========================================================================== */
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 8.5rem; /* sticky header height */
+}
+
+body {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 1.0625rem;
+  font-feature-settings: 'lnum';
+  letter-spacing: 0.015em;
+}
+
+[data-theme="ao20"] body {
+  background: #111 url('../img/background-gray.jpg') repeat;
+}
+
+[data-theme="light"] body {
+  background: var(--color-base-200);
+}
+
+main > section {
+  margin-bottom: 4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ==========================================================================
+   3. Header & Navigation
+   ========================================================================== */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.35);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  padding-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+  background: var(--color-base-200);
+}
+
+.site-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.25rem;
+  background: #000;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.site-links {
+  gap: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.site-links a,
+.section-nav a {
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  transition: color 0.2s ease;
+}
+
+.site-links a:hover,
+.site-links a.current,
+.section-nav a:hover,
+.section-nav a.active {
+  color: var(--gold);
+}
+
+[data-theme="ao20"] .site-links a.current {
+  text-shadow: 0 0 13px #fff;
+}
+
+.site-links-mobile {
+  z-index: 60;
+  width: 14rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.375rem;
+  background: var(--color-base-200);
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.4);
+}
+
+.site-links-mobile a {
+  display: block;
+  padding: 0.6rem 1rem;
+}
+
 .section-nav {
-  scrollbar-width: thin;
+  background: var(--color-base-300);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-primary) 25%, transparent);
+}
+
+.section-nav ul {
+  display: flex;
+  gap: 1.35rem;
+  overflow-x: auto;
+  padding-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+  scrollbar-width: none;
+}
+
+.section-nav a {
+  display: block;
+  padding-block: 0.7rem;
+  border-bottom: 2px solid transparent;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .section-nav a.active {
-  font-weight: 600;
-  opacity: 1;
+  border-bottom-color: var(--gold);
+  font-weight: 700;
+}
+
+.site-header a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* ==========================================================================
-   3. Cards
+   4. Page Header & Section Titles
    ========================================================================== */
 
-/* Card styles are handled entirely by DaisyUI card classes.
-   No custom overrides needed. */
+.page-header {
+  position: relative;
+  margin-bottom: 3rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-primary) 20%, transparent);
+  border-radius: 2rem;
+  background:
+    radial-gradient(circle at top left, rgb(255 255 255 / 0.12), transparent 45%),
+    linear-gradient(to bottom right, color-mix(in oklab, var(--color-primary) 15%, transparent), var(--panel-bg), transparent);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}
+
+.page-eyebrow {
+  margin-bottom: 0.5rem;
+  color: var(--gold);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.page-title,
+.section-title {
+  background: linear-gradient(to top, var(--gold), var(--title-end));
+  background-clip: text;
+  color: transparent;
+  text-transform: uppercase;
+}
+
+.page-title {
+  margin-bottom: 0.75rem;
+  font-family: Cardo, serif;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.section-title {
+  font-size: clamp(1.2rem, 2.3vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .page-header {
+    padding: 2rem;
+  }
+}
 
 /* ==========================================================================
-   4. Charts — Base Container
+   5. Panels
+   ========================================================================== */
+
+.panel {
+  min-width: 0; /* let charts shrink inside the grid */
+  border: 1px solid var(--panel-border);
+  border-radius: 1.25rem;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+}
+
+.panel .card-title {
+  font-family: Cardo, serif;
+  font-size: 1.1rem;
+}
+
+.panel .stat-value {
+  color: var(--gold);
+}
+
+.panel .stat-title,
+.panel .stat-desc {
+  font-size: 0.95rem;
+  white-space: normal;
+}
+
+.stat {
+  border: 0;
+}
+
+.panel.stat {
+  border: 1px solid var(--panel-border);
+}
+
+.panel .progress {
+  color: var(--color-primary);
+}
+
+.site-footer {
+  padding: 2.5rem 1rem;
+  background: var(--color-base-300);
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  font-size: 0.9rem;
+  line-height: 2;
+  text-align: center;
+}
+
+.site-footer a:hover {
+  color: var(--gold);
+}
+
+/* ==========================================================================
+   6. Charts
    ========================================================================== */
 
 .chart-container {
@@ -46,10 +313,6 @@ body {
   width: 100% !important;
   height: 100% !important;
 }
-
-/* ==========================================================================
-   5. Charts — Type-Specific Heights
-   ========================================================================== */
 
 .chart-h-pie {
   max-height: 350px;
@@ -76,13 +339,8 @@ body {
 }
 
 .chart-h-heatmap {
-  min-height: 300px;
   overflow: auto;
 }
-
-/* ==========================================================================
-   6. Charts — Loading & Error States
-   ========================================================================== */
 
 .chart-loading,
 .chart-error {
@@ -90,44 +348,30 @@ body {
   align-items: center;
   justify-content: center;
   height: 100%;
-  font-size: 0.95em;
 }
 
 .chart-loading {
-  color: oklch(var(--bc) / 0.5);
+  color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
 }
 
 .chart-error {
-  color: oklch(var(--er));
+  color: var(--color-error);
 }
 
 /* ==========================================================================
-   7. Stat Cards
-   ========================================================================== */
-
-/* Stat cards use DaisyUI stat component classes directly.
-   No custom overrides needed. */
-
-/* ==========================================================================
-   8. Items Filter
+   7. Items Filter
    ========================================================================== */
 
 #itemsResultsList {
-  background-color: oklch(var(--b2));
-  border: 1px solid oklch(var(--b3));
+  border: 1px solid var(--panel-border);
   border-radius: 0.375rem;
-  z-index: 10;
 }
 
 #itemsResultsList .list-group-item {
   display: block;
-  background-color: oklch(var(--b2));
-  color: oklch(var(--bc));
-  border-bottom: 1px solid oklch(var(--b3));
-  cursor: pointer;
   padding: 0.4rem 0.75rem;
-  font-size: 0.9em;
-  transition: background-color 0.15s ease;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--color-base-200);
 }
 
 #itemsResultsList .list-group-item:last-child {
@@ -135,66 +379,67 @@ body {
 }
 
 #itemsResultsList .list-group-item:hover {
-  background-color: oklch(var(--b3));
+  background: var(--color-base-300);
 }
 
 #itemsResultsList .list-group-item.active {
-  background-color: oklch(var(--p));
-  color: oklch(var(--pc));
+  background: var(--color-primary);
+  color: var(--color-primary-content);
 }
 
 #itemsSelectedTags .badge {
-  font-size: 0.85em;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  gap: 0.35rem;
+  height: auto;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 
-#itemsSelectedTags .badge .btn-close {
-  font-size: 0.55em;
-  padding: 0;
+#itemsSelectedTags .btn-close {
   cursor: pointer;
-  background: none;
-  border: none;
-  color: inherit;
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
-#itemsSelectedTags .badge .btn-close:hover {
+#itemsSelectedTags .btn-close::before {
+  content: '✕';
+  font-size: 0.8rem;
+}
+
+#itemsSelectedTags .btn-close:hover {
   opacity: 1;
 }
 
-#itemsLimitMsg {
-  font-weight: 500;
-}
-
 /* ==========================================================================
-   9. Heatmap Table
+   8. Heatmap Table
    ========================================================================== */
 
 .heatmap-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
+  min-width: 34rem;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.95rem;
 }
 
 .heatmap-table th,
 .heatmap-table td {
-  border: 1px solid oklch(var(--bc) / 0.1);
   padding: 0.4rem 0.5rem;
+  border-radius: 0.2rem;
   text-align: center;
-  color: oklch(var(--bc));
 }
 
-.heatmap-table th {
-  background-color: oklch(var(--bc) / 0.06);
-  font-weight: 600;
+.heatmap-table tbody th {
+  text-align: left;
 }
 
-/* ==========================================================================
-   10. Utilities
-   ========================================================================== */
+/* Dark ink reads on every step of the green-yellow-red scale */
+.heatmap-table td {
+  color: #111;
+  font-weight: 700;
+}
 
-/* Utility classes are handled by Tailwind CSS.
-   No custom utilities needed. */
+.heatmap-table td.heatmap-empty {
+  background: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+  color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+  font-weight: 400;
+}
