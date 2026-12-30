@@ -320,4 +320,14 @@ CREATE TABLE IF NOT EXISTS `pet` (
   PRIMARY KEY (`user_id`, `number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+-- Table: statistics_patrons (see db_migrations/statistics_patrons.sql)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `statistics_patrons` (
+  `date` date NOT NULL,
+  `tier_id` int NOT NULL,
+  `active_count` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`date`, `tier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 SET foreign_key_checks = 1;

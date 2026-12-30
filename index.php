@@ -61,7 +61,6 @@ header("Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net 'non
         <li><a href="#section-economia-avanzada">Economía Avanzada</a></li>
         <li><a href="#section-social-guilds">Social y Guilds</a></li>
         <li><a href="#section-construccion-personaje">Construcción de Personaje</a></li>
-        <li><a href="#section-actividad">Actividad</a></li>
         <li><a href="#section-eventos-globales">Eventos Globales</a></li>
         <li><a href="#section-otros">Otros</a></li>
       </ul>
@@ -425,113 +424,40 @@ header("Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net 'non
       </div>
     </section>
 
-    <!-- Section: Actividad -->
-    <section id="section-actividad" class="mb-16">
-      <h2 class="text-2xl font-semibold mb-6">Actividad</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Cuentas Multi-Personaje</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartMultiCharacterAccounts"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Personajes por Mapa</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartCharactersPerMap"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Tasa de Personajes Muertos</h2>
-            <div id="statDeadCharacter" class="stat p-0">
-              <div class="stat-value text-2xl">—</div>
-              <div class="stat-desc">—</div>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Tasa de Navegación</h2>
-            <div id="statSailing" class="stat p-0">
-              <div class="stat-value text-2xl">—</div>
-              <div class="stat-desc">—</div>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl md:col-span-2">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Correlación Pesca vs Combate</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartFishingCombatCorrelation"></canvas>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Section: Eventos Globales -->
     <section id="section-eventos-globales" class="mb-16">
       <h2 class="text-2xl font-semibold mb-6">Eventos Globales</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Participación en Quests Globales</h2>
-            <div id="statQuestParticipation" class="stat p-0">
-              <div class="stat-value text-2xl">—</div>
-              <div class="stat-desc">—</div>
-            </div>
+      <div class="card bg-base-200 shadow-xl mb-4">
+        <div class="card-body">
+          <h2 class="card-title text-sm">Participación en Quests Globales</h2>
+          <div id="statQuestParticipation" class="stat p-0">
+            <div class="stat-value text-2xl">—</div>
+            <div class="stat-desc">—</div>
           </div>
         </div>
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Completado de Quests Globales</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartGlobalQuestCompletion"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl md:col-span-2">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Retención de Cuentas</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartAccountRetention"></canvas>
-            </div>
-          </div>
-        </div>
+      </div>
+      <div>
+        <!-- One card per quest, filled by renderGlobalQuests() -->
+        <div id="globalQuestList" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"></div>
       </div>
     </section>
 
     <!-- Section: Otros -->
     <section id="section-otros" class="mb-16">
       <h2 class="text-2xl font-semibold mb-6">Otros</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4">
         <div class="card bg-base-200 shadow-xl">
           <div class="card-body">
-            <h2 class="card-title text-sm">Tasa de Patrones/Donantes</h2>
-            <div id="statPatronDonor" class="stat p-0">
-              <div class="stat-value text-2xl">—</div>
-              <div class="stat-desc">—</div>
-            </div>
+            <h2 class="card-title text-sm">Suscripciones Activas de Patreon</h2>
+            <div id="patronSubscriptions" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
           </div>
         </div>
-        <div class="card bg-base-200 shadow-xl">
+        <!-- Shown by renderPatronHistory() only when there is history -->
+        <div id="patronHistoryCard" class="card bg-base-200 shadow-xl hidden">
           <div class="card-body">
-            <h2 class="card-title text-sm">Quests Completadas por Clase</h2>
+            <h2 class="card-title text-sm">Histórico de Suscripciones</h2>
             <div class="chart-container chart-h-300">
-              <canvas id="chartQuestCompletionByClass"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="card bg-base-200 shadow-xl md:col-span-2">
-          <div class="card-body">
-            <h2 class="card-title text-sm">Muertes vs Nivel</h2>
-            <div class="chart-container chart-h-300">
-              <canvas id="chartDeathsVsLevel"></canvas>
+              <canvas id="chartPatronHistory"></canvas>
             </div>
           </div>
         </div>

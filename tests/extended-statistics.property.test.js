@@ -26,8 +26,6 @@ const {
   heatmapColor,
   getLevelBracket,
   getGuildSizeBucket,
-  getMultiCharBucket,
-  getFishingBracket,
   computeRejectionRate,
   computeCompletionPercent
 } = require('../js/renderers.js');
@@ -306,8 +304,6 @@ describe('Feature: extended-statistics, Property 5: Bracket assignment is total 
    */
   const validLevelBrackets = ['1-5', '6-10', '11-15', '16-20', '21-25', '26-30', '31-35', '36-40', '41-45', '46-50'];
   const validGuildSizeBuckets = ['1', '2-5', '6-10', '11-20', '21-50', '51+'];
-  const validMultiCharBuckets = ['1 personaje', '2 personajes', '3+ personajes'];
-  const validFishingBrackets = ['1-100', '101-500', '501-1000', '1001-5000', '5001+'];
 
   it('getLevelBracket returns a valid bracket for any positive integer', () => {
     fc.assert(
@@ -335,32 +331,6 @@ describe('Feature: extended-statistics, Property 5: Bracket assignment is total 
     );
   });
 
-  it('getMultiCharBucket returns a valid bucket for any positive integer', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 10000 }),
-        (charCount) => {
-          const result = getMultiCharBucket(charCount);
-          expect(validMultiCharBuckets).toContain(result);
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
-
-  it('getFishingBracket returns a valid bracket for any positive integer', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 100000 }),
-        (score) => {
-          const result = getFishingBracket(score);
-          expect(validFishingBrackets).toContain(result);
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
-
   it('all bracket functions are deterministic (same input → same output)', () => {
     fc.assert(
       fc.property(
@@ -368,8 +338,6 @@ describe('Feature: extended-statistics, Property 5: Bracket assignment is total 
         (n) => {
           expect(getLevelBracket(n)).toBe(getLevelBracket(n));
           expect(getGuildSizeBucket(n)).toBe(getGuildSizeBucket(n));
-          expect(getMultiCharBucket(n)).toBe(getMultiCharBucket(n));
-          expect(getFishingBracket(n)).toBe(getFishingBracket(n));
         }
       ),
       { numRuns: 100 }

@@ -1353,188 +1353,6 @@ SQL;
 
 
 // ============================================================
-// Extended Statistics — Activity & Misc (Reqs 20–24)
-// ============================================================
-
-function getMultiCharacterAccounts()
-{
-    $query = <<<SQL
-        SELECT account_id, COUNT(*) AS char_count
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1)
-        GROUP BY account_id;
-SQL;
-
-    $rows = executeGetMultipleRowsQuery($query);
-
-    $buckets = array(
-        '1 personaje'   => 0,
-        '2 personajes'  => 0,
-        '3+ personajes' => 0,
-    );
-
-    foreach ($rows as $row) {
-        $count = intval($row['char_count']);
-        if ($count === 1) {
-            $buckets['1 personaje']++;
-        } elseif ($count === 2) {
-            $buckets['2 personajes']++;
-        } else {
-            $buckets['3+ personajes']++;
-        }
-    }
-
-    $result = array();
-    foreach ($buckets as $bucket => $accountCount) {
-        $result[] = array(
-            'bucket'       => $bucket,
-            'accountCount' => $accountCount,
-        );
-    }
-
-    return $result;
-}
-
-function getCharactersPerMap()
-{
-    $query = <<<SQL
-        SELECT pos_map AS mapId, COUNT(*) AS characterCount
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1)
-        GROUP BY pos_map
-        ORDER BY characterCount DESC
-        LIMIT 30;
-SQL;
-
-    $rows = executeGetMultipleRowsQuery($query);
-
-    $result = array();
-    foreach ($rows as $row) {
-        $result[] = array(
-            'mapId'          => intval($row['mapId']),
-            'characterCount' => intval($row['characterCount']),
-        );
-    }
-
-    return $result;
-}
-
-function getDeadCharacterRate()
-{
-    $queryTotal = <<<SQL
-        SELECT COUNT(*) AS totalActiveCharacters
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1);
-SQL;
-
-    $queryDead = <<<SQL
-        SELECT COUNT(*) AS deadCount
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1)
-            AND is_dead = 1;
-SQL;
-
-    $totalRow = executeGetQuery($queryTotal);
-    $deadRow = executeGetQuery($queryDead);
-
-    $totalActiveCharacters = intval($totalRow['totalActiveCharacters'] ?? 0);
-    $deadCount = intval($deadRow['deadCount'] ?? 0);
-    $deadPercent = ($totalActiveCharacters > 0)
-        ? round(($deadCount / $totalActiveCharacters) * 100, 2)
-        : 0;
-
-    return array(
-        'deadCount'             => $deadCount,
-        'totalActiveCharacters' => $totalActiveCharacters,
-        'deadPercent'           => $deadPercent,
-    );
-}
-
-function getSailingRate()
-{
-    $queryTotal = <<<SQL
-        SELECT COUNT(*) AS totalActiveCharacters
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1);
-SQL;
-
-    $querySailing = <<<SQL
-        SELECT COUNT(*) AS sailingCount
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1)
-            AND is_sailing = 1;
-SQL;
-
-    $totalRow = executeGetQuery($queryTotal);
-    $sailingRow = executeGetQuery($querySailing);
-
-    $totalActiveCharacters = intval($totalRow['totalActiveCharacters'] ?? 0);
-    $sailingCount = intval($sailingRow['sailingCount'] ?? 0);
-    $sailingPercent = ($totalActiveCharacters > 0)
-        ? round(($sailingCount / $totalActiveCharacters) * 100, 2)
-        : 0;
-
-    return array(
-        'sailingCount'          => $sailingCount,
-        'totalActiveCharacters' => $totalActiveCharacters,
-        'sailingPercent'        => $sailingPercent,
-    );
-}
-
-function getFishingCombatCorrelation()
-{
-    $brackets = array(
-        array('min' => 1,    'max' => 100,  'label' => '1-100'),
-        array('min' => 101,  'max' => 500,  'label' => '101-500'),
-        array('min' => 501,  'max' => 1000, 'label' => '501-1000'),
-        array('min' => 1001, 'max' => 5000, 'label' => '1001-5000'),
-        array('min' => 5001, 'max' => 999999999, 'label' => '5001+'),
-    );
-
-    $result = array();
-
-    foreach ($brackets as $bracket) {
-        $min = $bracket['min'];
-        $max = $bracket['max'];
-
-        $query = <<<SQL
-            SELECT AVG(ciudadanos_matados + criminales_matados) AS avgKills
-            FROM user
-            WHERE deleted <> 1
-                AND guild_index <> 1
-                AND (is_banned IS NULL OR is_banned <> 1)
-                AND puntos_pesca >= {$min}
-                AND puntos_pesca <= {$max};
-SQL;
-
-        $row = executeGetQuery($query);
-        $avgKills = ($row && isset($row['avgKills']) && $row['avgKills'] !== null)
-            ? round(floatval($row['avgKills']), 2)
-            : 0;
-
-        $result[] = array(
-            'fishingBracket' => $bracket['label'],
-            'avgKills'       => $avgKills,
-        );
-    }
-
-    return $result;
-}
-
-
-// ============================================================
 // Extended Statistics — Events & Server Health (Reqs 25–30)
 // ============================================================
 
@@ -1573,213 +1391,130 @@ SQL;
     );
 }
 
-function getGlobalQuestCompletion()
+/** Every global quest, newest first, with its real progress and top contributors. */
+function getGlobalQuests()
 {
-    // Retrieve all quests from global_quest_desc
+    $TOP_CONTRIBUTORS = 10;
+
     $queryQuests = <<<SQL
-        SELECT id, name, threshold, event_id
-        FROM global_quest_desc;
+        SELECT q.event_id, q.name, q.threshold, q.is_active, COALESCE(SUM(c.amount), 0) AS total
+        FROM global_quest_desc q
+        LEFT JOIN global_quest_user_contribution c ON c.event_id = q.event_id
+        GROUP BY q.id, q.event_id, q.name, q.threshold, q.is_active
+        ORDER BY q.id DESC;
 SQL;
 
-    $quests = executeGetMultipleRowsQuery($queryQuests);
-
-    if (empty($quests)) {
-        return array();
-    }
-
-    // Sum contributions per event_id
-    $queryContributions = <<<SQL
-        SELECT event_id, SUM(amount) AS totalContributions
-        FROM global_quest_user_contribution
-        GROUP BY event_id;
+    $queryTop = <<<SQL
+        SELECT event_id, name, total
+        FROM (
+            SELECT c.event_id, u.name, SUM(c.amount) AS total,
+                ROW_NUMBER() OVER (PARTITION BY c.event_id ORDER BY SUM(c.amount) DESC, c.user_id) AS position
+            FROM global_quest_user_contribution c
+            JOIN user u ON c.user_id = u.id
+            WHERE u.deleted <> 1
+                AND u.guild_index <> 1
+                AND (u.is_banned IS NULL OR u.is_banned <> 1)
+            GROUP BY c.event_id, c.user_id, u.name
+        ) AS ranked
+        WHERE position <= $TOP_CONTRIBUTORS AND total > 0
+        ORDER BY event_id, position;
 SQL;
 
-    $contributionRows = executeGetMultipleRowsQuery($queryContributions);
-
-    // Build a lookup map: event_id => totalContributions
-    $contributionMap = array();
-    foreach ($contributionRows as $row) {
-        $contributionMap[intval($row['event_id'])] = intval($row['totalContributions']);
+    $topByEvent = array();
+    foreach (executeGetMultipleRowsQuery($queryTop) as $row) {
+        $topByEvent[$row['event_id']][] = array(
+            'name'   => $row['name'],
+            'amount' => intval($row['total']),
+        );
     }
 
     $result = array();
-    foreach ($quests as $quest) {
-        $eventId = intval($quest['event_id']);
+    foreach (executeGetMultipleRowsQuery($queryQuests) as $quest) {
         $threshold = intval($quest['threshold']);
-        $totalContributions = isset($contributionMap[$eventId]) ? $contributionMap[$eventId] : 0;
-        $completionPercent = ($threshold > 0)
-            ? min(100, round(($totalContributions / $threshold) * 100, 2))
-            : 0;
-
+        $total = intval($quest['total']);
         $result[] = array(
             'questName'          => $quest['name'],
+            'isActive'           => intval($quest['is_active']) === 1,
             'threshold'          => $threshold,
-            'totalContributions' => $totalContributions,
-            'completionPercent'  => $completionPercent,
+            'totalContributions' => $total,
+            'completionPercent'  => ($threshold > 0) ? min(100, round(($total / $threshold) * 100, 2)) : 0,
+            'topContributors'    => $topByEvent[$quest['event_id']] ?? array(),
         );
     }
 
     return $result;
 }
 
-function getAccountRetention()
+/**
+ * Patreon tiers: account.is_active_patron value => display name.
+ * Same ids as the patron_tier_* constants in the game server (Codigo/Declares.bas).
+ */
+const PATRON_TIERS = [
+    6057393  => 'Aventurero',
+    6057394  => 'Héroe',
+    6057395  => 'Leyenda',
+    28929328 => 'Noble',
+    28929365 => 'Emperador',
+];
+
+/** Active Patreon subscriptions right now, per tier. */
+function getPatronSubscriptions()
 {
+    $tierIdList = implode(',', array_keys(PATRON_TIERS));
+
     $query = <<<SQL
-        SELECT
-            DATE_FORMAT(date_created, '%Y-%m') AS cohortMonth,
-            COUNT(*) AS totalAccounts,
-            SUM(CASE WHEN last_access >= DATE_SUB(NOW(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) AS retainedAccounts
+        SELECT is_active_patron AS tierId, COUNT(*) AS count
         FROM account
         WHERE (is_banned IS NULL OR is_banned <> 1)
-        GROUP BY cohortMonth
-        ORDER BY cohortMonth ASC;
+            AND is_active_patron IN ($tierIdList)
+        GROUP BY is_active_patron;
 SQL;
 
-    $rows = executeGetMultipleRowsQuery($query);
+    $counts = array_column(executeGetMultipleRowsQuery($query), 'count', 'tierId');
 
     $result = array();
-    foreach ($rows as $row) {
-        $total = intval($row['totalAccounts']);
-        $retained = intval($row['retainedAccounts']);
-        $retentionPercent = ($total > 0)
-            ? round(($retained / $total) * 100, 2)
-            : 0;
-
+    foreach (PATRON_TIERS as $tierId => $tierName) {
         $result[] = array(
-            'cohortMonth'     => $row['cohortMonth'],
-            'retentionPercent' => $retentionPercent,
+            'tierName' => $tierName,
+            'count'    => intval($counts[$tierId] ?? 0),
         );
     }
 
     return $result;
 }
 
-function getPatronDonorRate()
+/**
+ * Daily history of active subscriptions per tier.
+ * Needs db_migrations/statistics_patrons.sql; returns null when it has not been applied.
+ */
+function getPatronHistory()
 {
-    $PATRON_TIERS = array(
-        array('tierId' => 6057393, 'tierName' => 'Aventurero'),
-        array('tierId' => 6057394, 'tierName' => 'Héroe'),
-        array('tierId' => 6057395, 'tierName' => 'Leyenda'),
-    );
-
-    $patronTierIds = array();
-    foreach ($PATRON_TIERS as $tier) {
-        $patronTierIds[] = $tier['tierId'];
+    if (empty(executeGetMultipleRowsQuery("SHOW TABLES LIKE 'statistics_patrons'"))) {
+        return null;
     }
-    $tierIdList = implode(',', $patronTierIds);
 
-    $queryTotal = <<<SQL
-        SELECT COUNT(*) AS totalAccounts
-        FROM account
-        WHERE (is_banned IS NULL OR is_banned <> 1);
+    $query = <<<SQL
+        SELECT date, tier_id, active_count
+        FROM statistics_patrons
+        ORDER BY date ASC;
 SQL;
 
-    $queryDonors = <<<SQL
-        SELECT COUNT(*) AS donorCount
-        FROM account
-        WHERE (is_banned IS NULL OR is_banned <> 1)
-            AND is_donor = 1;
-SQL;
+    $countsByDate = array();
+    foreach (executeGetMultipleRowsQuery($query) as $row) {
+        $countsByDate[$row['date']][$row['tier_id']] = intval($row['active_count']);
+    }
 
-    $queryPatrons = <<<SQL
-        SELECT COUNT(*) AS patronCount
-        FROM account
-        WHERE (is_banned IS NULL OR is_banned <> 1)
-            AND is_active_patron IN ($tierIdList);
-SQL;
-
-    $totalRow = executeGetQuery($queryTotal);
-    $donorRow = executeGetQuery($queryDonors);
-    $patronRow = executeGetQuery($queryPatrons);
-
-    $totalAccounts = intval($totalRow['totalAccounts'] ?? 0);
-    $donorCount = intval($donorRow['donorCount'] ?? 0);
-    $patronCount = intval($patronRow['patronCount'] ?? 0);
-
-    $donorPercent = ($totalAccounts > 0)
-        ? round(($donorCount / $totalAccounts) * 100, 2)
-        : 0;
-    $patronPercent = ($totalAccounts > 0)
-        ? round(($patronCount / $totalAccounts) * 100, 2)
-        : 0;
-
-    // Break down patron counts by tier
-    $patronTiers = array();
-    foreach ($PATRON_TIERS as $tier) {
-        $tierId = $tier['tierId'];
-        $queryTier = <<<SQL
-            SELECT COUNT(*) AS count
-            FROM account
-            WHERE (is_banned IS NULL OR is_banned <> 1)
-                AND is_active_patron = $tierId;
-SQL;
-
-        $tierRow = executeGetQuery($queryTier);
-        $patronTiers[] = array(
-            'tierName' => $tier['tierName'],
-            'tierId'   => $tierId,
-            'count'    => intval($tierRow['count'] ?? 0),
-        );
+    $series = array();
+    foreach (PATRON_TIERS as $tierId => $tierName) {
+        $counts = array();
+        foreach ($countsByDate as $dayCounts) {
+            $counts[] = $dayCounts[$tierId] ?? 0;
+        }
+        $series[] = array('tierName' => $tierName, 'counts' => $counts);
     }
 
     return array(
-        'donorCount'    => $donorCount,
-        'patronCount'   => $patronCount,
-        'totalAccounts' => $totalAccounts,
-        'donorPercent'  => $donorPercent,
-        'patronPercent' => $patronPercent,
-        'patronTiers'   => $patronTiers,
+        'dates'  => array_keys($countsByDate),
+        'series' => $series,
     );
-}
-
-function getQuestCompletionByClass()
-{
-    $query = <<<SQL
-        SELECT u.class_id,
-            COUNT(qd.quest_id) / COUNT(DISTINCT u.id) AS avgQuestsCompleted
-        FROM user u
-        LEFT JOIN quest_done qd ON u.id = qd.user_id
-        WHERE u.deleted <> 1
-            AND u.guild_index <> 1
-            AND (u.is_banned IS NULL OR u.is_banned <> 1)
-        GROUP BY u.class_id
-        ORDER BY avgQuestsCompleted DESC;
-SQL;
-
-    $rows = executeGetMultipleRowsQuery($query);
-
-    $result = array();
-    foreach ($rows as $row) {
-        $result[] = array(
-            'className'          => getClase($row['class_id']),
-            'avgQuestsCompleted' => round(floatval($row['avgQuestsCompleted']), 2),
-        );
-    }
-
-    return $result;
-}
-
-function getDeathsVsLevelCurve()
-{
-    $query = <<<SQL
-        SELECT level, AVG(deaths) AS avgDeaths
-        FROM user
-        WHERE deleted <> 1
-            AND guild_index <> 1
-            AND (is_banned IS NULL OR is_banned <> 1)
-        GROUP BY level
-        ORDER BY level ASC;
-SQL;
-
-    $rows = executeGetMultipleRowsQuery($query);
-
-    $result = array();
-    foreach ($rows as $row) {
-        $result[] = array(
-            'level'    => intval($row['level']),
-            'avgDeaths' => round(floatval($row['avgDeaths']), 2),
-        );
-    }
-
-    return $result;
 }

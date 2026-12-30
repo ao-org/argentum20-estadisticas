@@ -3,6 +3,7 @@
 .vscode
 .kiro
 dev_database
+db_migrations
 tests
 node_modules
 vendor

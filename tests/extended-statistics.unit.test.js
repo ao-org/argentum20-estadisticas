@@ -23,8 +23,6 @@ const {
   heatmapColor,
   getLevelBracket,
   getGuildSizeBucket,
-  getMultiCharBucket,
-  getFishingBracket,
 } = require('../js/renderers.js');
 
 const renderStatCard = AO20.renderers.renderStatCard.bind(AO20.renderers);
@@ -146,50 +144,6 @@ describe('getGuildSizeBucket', () => {
   });
 });
 
-describe('getMultiCharBucket', () => {
-  it('maps 1 character to "1 personaje"', () => {
-    expect(getMultiCharBucket(1)).toBe('1 personaje');
-  });
-
-  it('maps 2 characters to "2 personajes"', () => {
-    expect(getMultiCharBucket(2)).toBe('2 personajes');
-  });
-
-  it('maps 3 characters to "3+ personajes"', () => {
-    expect(getMultiCharBucket(3)).toBe('3+ personajes');
-  });
-
-  it('maps 10 characters to "3+ personajes"', () => {
-    expect(getMultiCharBucket(10)).toBe('3+ personajes');
-  });
-});
-
-describe('getFishingBracket', () => {
-  it('maps score 1 to "1-100"', () => {
-    expect(getFishingBracket(1)).toBe('1-100');
-  });
-
-  it('maps score 100 to "1-100"', () => {
-    expect(getFishingBracket(100)).toBe('1-100');
-  });
-
-  it('maps score 101 to "101-500"', () => {
-    expect(getFishingBracket(101)).toBe('101-500');
-  });
-
-  it('maps score 500 to "101-500"', () => {
-    expect(getFishingBracket(500)).toBe('101-500');
-  });
-
-  it('maps score 501 to "501-1000"', () => {
-    expect(getFishingBracket(501)).toBe('501-1000');
-  });
-
-  it('maps score 5001 to "5001+"', () => {
-    expect(getFishingBracket(5001)).toBe('5001+');
-  });
-});
-
 // ── 16.5 renderStatCard() DOM population ────────────────────────────────────
 describe('renderStatCard', () => {
   beforeEach(() => {
@@ -239,5 +193,80 @@ describe('safeCall', () => {
 
   it('catches any error type and returns fallback', () => {
     expect(safeCall(() => { throw new TypeError('type error'); })).toEqual([]);
+  });
+});
+
+describe('Patreon subscriptions', () => {
+  beforeEach(() => {
+    MockChart.mockClear();
+    document.body.innerHTML =
+      '<div id="tiers"></div><div id="card" class="hidden"><div><canvas id="history"></canvas></div></div>';
+  });
+
+  it('shows one figure per tier, including zeros', () => {
+    AO20.renderers.renderPatronSubscriptions('tiers', [
+      { tierName: 'Aventurero', count: 3 },
+      { tierName: 'Leyenda', count: 0 }
+    ]);
+    const values = [...document.querySelectorAll('#tiers .stat-value')].map((el) => el.textContent);
+    expect(values).toEqual(['3', '0']);
+  });
+
+  it('keeps the history card hidden when there is no history', () => {
+    [null, undefined, { dates: [], series: [] }].forEach((history) => {
+      AO20.renderers.renderPatronHistory('card', 'history', history);
+    });
+    expect(document.getElementById('card').classList.contains('hidden')).toBe(true);
+    expect(MockChart).not.toHaveBeenCalled();
+  });
+
+  it('shows the history card with one line per tier', () => {
+    AO20.renderers.renderPatronHistory('card', 'history', {
+      dates: ['2026-12-28', '2026-12-29'],
+      series: [{ tierName: 'Aventurero', counts: [2, 3] }, { tierName: 'Leyenda', counts: [1, 1] }]
+    });
+    expect(document.getElementById('card').classList.contains('hidden')).toBe(false);
+    const config = MockChart.mock.calls[0][1];
+    expect(config.data.labels).toEqual(['28/12/2026', '29/12/2026']);
+    expect(config.data.datasets).toHaveLength(2);
+  });
+});
+
+describe('renderGlobalQuests', () => {
+  const quest = {
+    questName: 'Defender la ciudad',
+    isActive: true,
+    threshold: 2000,
+    totalContributions: 1110,
+    completionPercent: 55.5,
+    topContributors: [
+      { name: '<b>Ana</b>', amount: 1010 },
+      { name: 'Beto', amount: 100 }
+    ]
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '<div><div class="chart-loading"></div><div id="quests"></div></div>';
+  });
+
+  it('shows the real progress and the top contributors by name', () => {
+    AO20.renderers.renderGlobalQuests('quests', [quest]);
+    expect(document.querySelector('.stat-value').textContent).toBe('1.110 / 2.000');
+    expect(document.querySelector('progress').value).toBe(55.5);
+    const rows = [...document.querySelectorAll('tbody tr')].map((tr) => [...tr.cells].map((td) => td.textContent));
+    expect(rows).toEqual([['1', '<b>Ana</b>', '1.010'], ['2', 'Beto', '100']]);
+    expect(document.querySelector('.chart-loading')).toBeNull();
+  });
+
+  it('opens the ranking only for active quests', () => {
+    AO20.renderers.renderGlobalQuests('quests', [quest, { ...quest, isActive: false }]);
+    expect([...document.querySelectorAll('details')].map((el) => el.open)).toEqual([true, false]);
+  });
+
+  it('handles quests without contributions and an empty list', () => {
+    AO20.renderers.renderGlobalQuests('quests', [{ ...quest, topContributors: [] }]);
+    expect(document.querySelector('table')).toBeNull();
+    AO20.renderers.renderGlobalQuests('quests', null);
+    expect(document.querySelector('.chart-error')).not.toBeNull();
   });
 });

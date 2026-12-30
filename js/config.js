@@ -78,13 +78,7 @@ AO20.config = {
     'chartSkillPointPatterns',
     'chartSpellPopularity',
     'chartTopPets',
-    'chartMultiCharacterAccounts',
-    'chartCharactersPerMap',
-    'chartFishingCombatCorrelation',
-    'chartGlobalQuestCompletion',
-    'chartAccountRetention',
-    'chartQuestCompletionByClass',
-    'chartDeathsVsLevel'
+    'globalQuestList'
   ]
 };
 

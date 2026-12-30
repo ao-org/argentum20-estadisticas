@@ -52,18 +52,9 @@ echo json_encode([
     'spellPopularity'          => safeCall('getSpellPopularity'),
     'petOwnership'             => safeCall('getPetOwnership'),
 
-    // Activity & Misc (Reqs 20-24)
-    'multiCharacterAccounts'   => safeCall('getMultiCharacterAccounts'),
-    'charactersPerMap'         => safeCall('getCharactersPerMap'),
-    'deadCharacterRate'        => safeCall('getDeadCharacterRate'),
-    'sailingRate'              => safeCall('getSailingRate'),
-    'fishingCombatCorrelation' => safeCall('getFishingCombatCorrelation'),
-
     // Events & Server Health (Reqs 25-30)
     'globalQuestParticipation' => safeCall('getGlobalQuestParticipation'),
-    'globalQuestCompletion'    => safeCall('getGlobalQuestCompletion'),
-    'accountRetention'         => safeCall('getAccountRetention'),
-    'patronDonorRate'          => safeCall('getPatronDonorRate'),
-    'questCompletionByClass'   => safeCall('getQuestCompletionByClass'),
-    'deathsVsLevelCurve'      => safeCall('getDeathsVsLevelCurve'),
+    'globalQuests'             => safeCall('getGlobalQuests'),
+    'patronSubscriptions'      => safeCall('getPatronSubscriptions'),
+    'patronHistory'            => safeCall('getPatronHistory'),
 ]);

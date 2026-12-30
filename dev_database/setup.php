@@ -46,7 +46,7 @@ $tables = [
     'guild_request_history', 'guild_member_history',
     'skillpoint', 'spell', 'pet', 'quest_done',
     'global_quest_user_contribution', 'global_quest_desc',
-    'guild_members', 'guilds', 'statistics_users_online', 'user', 'account',
+    'statistics_patrons', 'guild_members', 'guilds', 'statistics_users_online', 'user', 'account',
 ];
 foreach ($tables as $table) {
     $conn->query("DROP TABLE IF EXISTS `$table`");

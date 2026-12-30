@@ -166,6 +166,8 @@ UPDATE `account` SET `is_donor` = 1 WHERE `id` IN (1, 3, 104, 24925, 24930);
 UPDATE `account` SET `is_active_patron` = 6057393 WHERE `id` IN (2, 4, 24928);
 UPDATE `account` SET `is_active_patron` = 6057394 WHERE `id` IN (1, 24933);
 UPDATE `account` SET `is_active_patron` = 6057395 WHERE `id` = 5;
+UPDATE `account` SET `is_active_patron` = 28929328 WHERE `id` IN (3, 104);
+UPDATE `account` SET `is_active_patron` = 28929365 WHERE `id` = 24930;
 
 -- Characters 2-23: the queries filter by guild_index <> 1, which also drops NULL
 UPDATE `user` SET
@@ -269,3 +271,22 @@ INSERT INTO `global_quest_user_contribution` (`event_id`, `user_id`, `amount`)
 SELECT `s`.`n`, `u`.`id`, ELT(`s`.`n`, 120, 100, 60) + `u`.`id`
 FROM `user` `u` CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3) `s`
 WHERE `u`.`id` BETWEEN 2 AND 21 AND `u`.`id` % 2 = 0;
+
+-- Patreon subscriptions: last 180 days, ending in today's real counts (3, 2, 1, 2 and 1)
+INSERT INTO `statistics_patrons` (`date`, `tier_id`, `active_count`)
+SELECT DATE_SUB(CURDATE(), INTERVAL `d`.`day` DAY), `t`.`tier_id`,
+  GREATEST(0, `t`.`now` + ROUND(`t`.`swing` * SIN(`d`.`day` / 25)))
+FROM (
+  SELECT `a`.`n` + 10 * `b`.`n` + 100 * `c`.`n` AS `day`
+  FROM (SELECT 0 AS `n` UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) `a`
+  CROSS JOIN (SELECT 0 AS `n` UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) `b`
+  CROSS JOIN (SELECT 0 AS `n` UNION ALL SELECT 1) `c`
+) `d`
+CROSS JOIN (
+  SELECT 6057393 AS `tier_id`, 3 AS `now`, 2 AS `swing`
+  UNION ALL SELECT 6057394, 2, 1.4
+  UNION ALL SELECT 6057395, 1, 1
+  UNION ALL SELECT 28929328, 2, 1
+  UNION ALL SELECT 28929365, 1, 0.8
+) `t`
+WHERE `d`.`day` < 180;

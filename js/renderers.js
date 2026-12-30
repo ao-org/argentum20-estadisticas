@@ -911,130 +911,143 @@ AO20.renderers = {
     });
   },
 
-  // ── Retention chart (line with YYYY-MM labels) ─────────────────────────
-  renderRetentionChart: function (id, data) {
-    var canvas = document.getElementById(id);
-    if (!canvas) return null;
-    var container = canvas.parentNode;
+  // ── Active Patreon subscriptions, one figure per tier ──────────────────
+  renderPatronSubscriptions: function (containerId, tiers) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
 
-    var loading = container.querySelector('.chart-loading');
-    if (loading) loading.remove();
-
-    if (!data || data.length === 0) {
+    if (!tiers || tiers.length === 0) {
       var fallback = document.createElement('div');
       fallback.className = 'chart-error';
       fallback.textContent = 'No hay datos disponibles.';
       container.appendChild(fallback);
-      return null;
+      return;
     }
 
-    var labels = data.map(function (d) { return d.cohortMonth; });
-    var values = data.map(function (d) { return d.retentionPercent; });
+    tiers.forEach(function (tier) {
+      var stat = document.createElement('div');
+      stat.className = 'stat p-0';
+      var title = document.createElement('div');
+      title.className = 'stat-title';
+      title.textContent = tier.tierName;
+      var value = document.createElement('div');
+      value.className = 'stat-value text-2xl';
+      value.textContent = tier.count;
+      stat.appendChild(title);
+      stat.appendChild(value);
+      container.appendChild(stat);
+    });
+  },
+
+  // ── Patreon subscriptions history (card stays hidden without data) ─────
+  renderPatronHistory: function (cardId, canvasId, history) {
+    var card = document.getElementById(cardId);
+    var canvas = document.getElementById(canvasId);
+    if (!card || !canvas || !history || !history.dates || history.dates.length === 0) return null;
+    card.classList.remove('hidden');
 
     return new Chart(canvas, {
       type: 'line',
       data: {
-        labels: labels,
-        datasets: [{
-          label: 'Retención %',
-          data: values,
-          borderColor: AO20.config.DARK_PALETTE[1],
-          backgroundColor: 'rgba(52, 152, 219, 0.2)',
-          fill: true,
-          tension: 0.1,
-          pointRadius: 3
-        }]
+        labels: history.dates.map(function (date) { return date.split('-').reverse().join('/'); }),
+        datasets: history.series.map(function (s, i) {
+          var color = AO20.config.DARK_PALETTE[i + 1];
+          return {
+            label: s.tierName,
+            data: s.counts,
+            borderColor: color,
+            backgroundColor: color,
+            fill: false,
+            pointRadius: history.dates.length === 1 ? 4 : 0
+          };
+        })
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         scales: {
           x: {
-            title: { display: true, text: 'Cohorte (mes)', color: '#e0e0e0' },
             grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            ticks: { color: '#e0e0e0', autoSkip: true, maxTicksLimit: 12 }
           },
           y: {
             beginAtZero: true,
-            max: 100,
-            title: { display: true, text: 'Retención %', color: '#e0e0e0' },
+            title: { display: true, text: 'Suscripciones', color: '#e0e0e0' },
             grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
+            ticks: { color: '#e0e0e0', precision: 0 }
           }
         },
         plugins: {
-          legend: {
-            display: true,
-            labels: { color: '#e0e0e0' }
-          },
-          tooltip: {
-            callbacks: {
-              label: function (ctx) {
-                return ctx.parsed.y.toFixed(1) + '%';
-              }
-            }
-          }
+          legend: { display: true, position: 'bottom', labels: { color: '#e0e0e0' } }
         }
       }
     });
   },
 
-  // ── Percent bar chart (horizontal, 0–100% X-axis) ─────────────────────
-  renderPercentBarChart: function (id, data) {
-    var canvas = document.getElementById(id);
-    if (!canvas) return null;
-    var container = canvas.parentNode;
+  // ── Global quests: one card each, with real progress and top contributors ─
+  renderGlobalQuests: function (containerId, quests) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
 
-    var loading = container.querySelector('.chart-loading');
+    // showLoading() inserts the indicator next to the container, not inside it
+    var loading = container.parentNode.querySelector('.chart-loading');
     if (loading) loading.remove();
+    container.innerHTML = '';
 
-    if (!data || data.length === 0) {
-      var fallback = document.createElement('div');
-      fallback.className = 'chart-error';
-      fallback.textContent = 'No hay datos disponibles.';
-      container.appendChild(fallback);
-      return null;
+    function add(parent, tag, className, text) {
+      var el = document.createElement(tag);
+      el.className = className;
+      if (text !== undefined) el.textContent = text;
+      parent.appendChild(el);
+      return el;
     }
 
-    return new Chart(canvas, {
-      type: 'bar',
-      data: {
-        labels: data.map(function (d) { return d.questName; }),
-        datasets: [{
-          label: 'Completado %',
-          data: data.map(function (d) { return d.completionPercent; }),
-          backgroundColor: AO20.config.DARK_PALETTE[2]
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: {
-            beginAtZero: true,
-            max: 100,
-            title: { display: true, text: 'Completado %', color: '#e0e0e0' },
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
-          },
-          y: {
-            grid: { color: 'rgba(255,255,255,0.1)' },
-            ticks: { color: '#e0e0e0' }
-          }
-        },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: function (ctx) {
-                var item = data[ctx.dataIndex];
-                return item.totalContributions + ' / ' + item.threshold + ' (' + item.completionPercent.toFixed(1) + '%)';
-              }
-            }
-          }
-        }
+    function format(number) {
+      return number.toLocaleString('es-AR', { useGrouping: 'always' });
+    }
+
+    if (!quests || quests.length === 0) {
+      add(container, 'div', 'chart-error', 'No hay datos disponibles.');
+      return;
+    }
+
+    quests.forEach(function (quest) {
+      var card = add(container, 'div', 'card bg-base-200 shadow-xl');
+      var body = add(card, 'div', 'card-body');
+      add(body, 'h2', 'card-title text-sm', quest.questName);
+
+      var stat = add(body, 'div', 'stat p-0');
+      add(stat, 'div', 'stat-value text-2xl', format(quest.totalContributions) + ' / ' + format(quest.threshold));
+      add(stat, 'div', 'stat-desc', quest.completionPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '% completado');
+
+      var progress = add(body, 'progress', 'progress progress-success w-full');
+      progress.max = 100;
+      progress.value = quest.completionPercent;
+      progress.setAttribute('aria-label', 'Avance de ' + quest.questName);
+
+      if (quest.topContributors.length === 0) {
+        add(body, 'p', 'text-sm opacity-70', 'Todavía no hay aportes.');
+        return;
       }
+
+      // Open for active quests, collapsed for the rest so a long history stays readable
+      var details = add(body, 'details', '');
+      details.open = quest.isActive;
+      add(details, 'summary', 'cursor-pointer text-sm font-semibold', 'Top aportes');
+      var table = add(details, 'table', 'table table-sm');
+      var headRow = add(add(table, 'thead', ''), 'tr', '');
+      add(headRow, 'th', '', '#');
+      add(headRow, 'th', '', 'Personaje');
+      add(headRow, 'th', 'text-right', 'Aporte');
+      var tbody = add(table, 'tbody', '');
+      quest.topContributors.forEach(function (contributor, index) {
+        var row = add(tbody, 'tr', '');
+        add(row, 'td', '', index + 1);
+        add(row, 'td', '', contributor.name);
+        add(row, 'td', 'text-right', format(contributor.amount));
+      });
     });
   },
 
@@ -1256,51 +1269,15 @@ AO20.renderers = {
         }
         } catch(e) { console.error('[AO20] Character render error:', e); }
 
-        // Activity & Misc
-        try {
-        var mca = data.multiCharacterAccounts;
-        if (mca && Array.isArray(mca) && mca.length > 0) {
-          self.renderPieChart('chartMultiCharacterAccounts', mca.map(function(d) { return { name: d.bucket, y: d.accountCount }; }));
-        }
-        self.renderBarChart('chartCharactersPerMap',
-          (data.charactersPerMap || []).map(function(d) { return { name: 'Mapa #' + d.mapId, y: d.characterCount }; }),
-          'Personajes'
-        );
-        var dcr = data.deadCharacterRate;
-        if (dcr && !Array.isArray(dcr)) {
-          self.renderStatCard('statDeadCharacter', dcr.deadPercent.toFixed(1) + '%', dcr.deadCount + ' / ' + dcr.totalActiveCharacters + ' personajes');
-        }
-        var sr = data.sailingRate;
-        if (sr && !Array.isArray(sr)) {
-          self.renderStatCard('statSailing', sr.sailingPercent.toFixed(1) + '%', sr.sailingCount + ' / ' + sr.totalActiveCharacters + ' personajes');
-        }
-        self.renderColumnChart('chartFishingCombatCorrelation',
-          (data.fishingCombatCorrelation || []).map(function(d) { return d.avgKills; }),
-          (data.fishingCombatCorrelation || []).map(function(d) { return d.fishingBracket; })
-        );
-        } catch(e) { console.error('[AO20] Activity render error:', e); }
-
         // Events & Server Health
         try {
         var gqp = data.globalQuestParticipation;
         if (gqp && !Array.isArray(gqp)) {
           self.renderStatCard('statQuestParticipation', gqp.participationPercent.toFixed(1) + '%', gqp.participantCount + ' / ' + gqp.totalActiveCharacters + ' personajes');
         }
-        self.renderPercentBarChart('chartGlobalQuestCompletion', data.globalQuestCompletion);
-        self.renderRetentionChart('chartAccountRetention', data.accountRetention);
-        var pdr = data.patronDonorRate;
-        if (pdr && !Array.isArray(pdr)) {
-          self.renderStatCard('statPatronDonor', pdr.patronPercent.toFixed(1) + '%', pdr.patronCount + ' patrones / ' + pdr.totalAccounts + ' cuentas');
-        }
-        self.renderBarChart('chartQuestCompletionByClass',
-          (data.questCompletionByClass || []).map(function(d) { return { name: d.className, y: d.avgQuestsCompleted }; }),
-          'Quests Promedio'
-        );
-        // Deaths vs Level Curve — line chart
-        var dvl = data.deathsVsLevelCurve;
-        if (dvl && Array.isArray(dvl) && dvl.length > 0) {
-          self.renderLineChart('chartDeathsVsLevel', dvl.map(function(d) { return d.avgDeaths; }));
-        }
+        self.renderGlobalQuests('globalQuestList', data.globalQuests);
+        self.renderPatronSubscriptions('patronSubscriptions', data.patronSubscriptions);
+        self.renderPatronHistory('patronHistoryCard', 'chartPatronHistory', data.patronHistory);
         } catch(e) { console.error('[AO20] Events render error:', e); }
       })
       .catch(function () {
@@ -1360,20 +1337,6 @@ function getGuildSizeBucket(memberCount) {
   return '51+';
 }
 
-function getMultiCharBucket(charCount) {
-  if (charCount <= 1) return '1 personaje';
-  if (charCount === 2) return '2 personajes';
-  return '3+ personajes';
-}
-
-function getFishingBracket(score) {
-  if (score <= 100) return '1-100';
-  if (score <= 500) return '101-500';
-  if (score <= 1000) return '501-1000';
-  if (score <= 5000) return '1001-5000';
-  return '5001+';
-}
-
 function computeRejectionRate(totalRequests, totalAcceptances) {
   if (totalRequests <= 0) return 0;
   return 1 - (totalAcceptances / totalRequests);
@@ -1397,8 +1360,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports.heatmapColor = AO20.renderers.heatmapColor.bind(AO20.renderers);
   module.exports.getLevelBracket = getLevelBracket;
   module.exports.getGuildSizeBucket = getGuildSizeBucket;
-  module.exports.getMultiCharBucket = getMultiCharBucket;
-  module.exports.getFishingBracket = getFishingBracket;
   module.exports.computeRejectionRate = computeRejectionRate;
   module.exports.computeCompletionPercent = computeCompletionPercent;
   module.exports.computePercentage = computePercentage;
